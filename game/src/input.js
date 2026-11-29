@@ -1,6 +1,10 @@
-// Mouse and keyboard input. The canvas holds the game and the toolbar; this
-// module translates pointer and key events into game actions through the
-// hooks the main module provides. All coordinates are logical (1280x720).
+// Mouse, touch and keyboard input. The canvas holds the game and the toolbar;
+// this module translates pointer, touch and key events into game actions
+// through the hooks the main module provides. All coordinates are logical
+// (1280x720). Touch and mouse run on separate paths: pointer handlers ignore
+// touch pointers, and touch handlers (touchstart/move/end) drive the same
+// actions, so one finger tap or drag never fires twice. One finger builds;
+// extra fingers are ignored, and there is no pinch handling.
 
 import { FIELD, GRID, TOOLBAR } from './config.js';
 
@@ -10,13 +14,13 @@ export function createInput(canvas, hooks) {
   let cableFirst = null;
   let mouse = { x: 0, y: 0, inside: false };
 
-  function toLogical(event) {
+  function toLogical(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
     const sx = FIELD.width / rect.width;
     const sy = FIELD.height / rect.height;
     return {
-      x: (event.clientX - rect.left) * sx,
-      y: (event.clientY - rect.top) * sy,
+      x: (clientX - rect.left) * sx,
+      y: (clientY - rect.top) * sy,
     };
   }
 
@@ -28,22 +32,24 @@ export function createInput(canvas, hooks) {
     return { x: snap(p.x), y: snap(p.y) };
   }
 
-  function toolbarHit(p) {
-    if (p.y < TOOLBAR.y || p.y > TOOLBAR.y + TOOLBAR.height) return null;
+  // Hit-test the toolbar. padX/padY grow the button boxes; touch gets a
+  // larger pad because a fingertip is wider than a cursor.
+  function toolbarHit(p, padX = 0, padY = 0) {
+    if (p.y < TOOLBAR.y - padY || p.y > TOOLBAR.y + TOOLBAR.height + padY) return null;
     for (const b of TOOLBAR.buttons) {
-      if (p.x >= b.x && p.x < b.x + b.w && p.y >= TOOLBAR.buttonY && p.y < TOOLBAR.buttonY + TOOLBAR.buttonH) return b.id;
+      if (p.x >= b.x - padX && p.x < b.x + b.w + padX && p.y >= TOOLBAR.buttonY - padY && p.y < TOOLBAR.buttonY + TOOLBAR.buttonH + padY) return b.id;
     }
     for (const l of TOOLBAR.levels) {
-      if (p.x >= l.x && p.x < l.x + TOOLBAR.levelW && p.y >= TOOLBAR.buttonY && p.y < TOOLBAR.buttonY + TOOLBAR.buttonH) return `level${l.n}`;
+      if (p.x >= l.x - padX && p.x < l.x + TOOLBAR.levelW + padX && p.y >= TOOLBAR.buttonY - padY && p.y < TOOLBAR.buttonY + TOOLBAR.buttonH + padY) return `level${l.n}`;
     }
     return 'toolbar';
   }
 
-  function onPointerDown(event) {
-    const p = toLogical(event);
+  function downAt(p, isTouch) {
     mouse = { x: p.x, y: p.y, inside: true };
-    if (event.button === 2) { drag = null; cableFirst = null; return; }
-    const hit = toolbarHit(p);
+    const padX = isTouch ? 6 : 0;
+    const padY = isTouch ? 12 : 0;
+    const hit = toolbarHit(p, padX, padY);
     if (hit) {
       if (hit === 'run') { hooks.run(); return; }
       if (hit === 'reset') { hooks.reset(); return; }
@@ -74,8 +80,7 @@ export function createInput(canvas, hooks) {
     drag = { ax: s.x, ay: s.y, bx: s.x, by: s.y };
   }
 
-  function onPointerMove(event) {
-    const p = toLogical(event);
+  function moveAt(p) {
     mouse = { x: p.x, y: p.y, inside: true };
     if (!drag) return;
     const s = snapPoint(p);
@@ -83,7 +88,7 @@ export function createInput(canvas, hooks) {
     drag.by = s.y;
   }
 
-  function onPointerUp(event) {
+  function upAt() {
     if (!drag) return;
     const d = drag;
     drag = null;
@@ -92,6 +97,55 @@ export function createInput(canvas, hooks) {
     const placed = hooks.placeBeam(d.ax, d.ay, d.bx, d.by, selected);
     if (placed) hooks.placed(selected);
     else hooks.deny();
+  }
+
+  function onPointerDown(event) {
+    if (event.pointerType === 'touch') return;
+    const p = toLogical(event.clientX, event.clientY);
+    mouse = { x: p.x, y: p.y, inside: true };
+    if (event.button === 2) { drag = null; cableFirst = null; return; }
+    downAt(p, false);
+  }
+
+  function onPointerMove(event) {
+    if (event.pointerType === 'touch') return;
+    moveAt(toLogical(event.clientX, event.clientY));
+  }
+
+  function onPointerUp(event) {
+    if (event.pointerType === 'touch') return;
+    upAt();
+  }
+
+  function firstTouch(event) {
+    return event.touches && event.touches.length > 0 ? event.touches[0] : null;
+  }
+
+  function onTouchStart(event) {
+    // preventDefault stops the page from scrolling or zooming while the
+    // finger is on the canvas, and suppresses the compatibility mouse events.
+    event.preventDefault();
+    const t = firstTouch(event);
+    if (!t) return;
+    downAt(toLogical(t.clientX, t.clientY), true);
+  }
+
+  function onTouchMove(event) {
+    event.preventDefault();
+    const t = firstTouch(event);
+    if (!t) return;
+    moveAt(toLogical(t.clientX, t.clientY));
+  }
+
+  function onTouchEnd(event) {
+    event.preventDefault();
+    upAt();
+  }
+
+  function onTouchCancel(event) {
+    event.preventDefault();
+    drag = null;
+    cableFirst = null;
   }
 
   function onContextMenu(event) {
@@ -112,6 +166,10 @@ export function createInput(canvas, hooks) {
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
+  canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+  canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+  canvas.addEventListener('touchend', onTouchEnd, { passive: false });
+  canvas.addEventListener('touchcancel', onTouchCancel, { passive: false });
   canvas.addEventListener('contextmenu', onContextMenu);
   window.addEventListener('keydown', onKeyDown);
 

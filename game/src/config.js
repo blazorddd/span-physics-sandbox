@@ -20,8 +20,12 @@ export function levelEdges(level) {
   return { left: FIELD.gorgeCentre - half, right: FIELD.gorgeCentre + half };
 }
 
-/** Snap grid spacing, in pixels. */
-export const GRID = 40;
+/** Snap grid spacing, in pixels. 20, not 40: the ground (y 580) and the
+ * anchors (y 580, 620, 660) sit on multiples of 20, so a 40 px grid would
+ * snap a deck to y 600, twenty pixels below the cliff tops, and the rover
+ * would drop off the edge and stall on the sagging deck. With a 20 px grid
+ * the deck lands flush with the ground and the rover rolls straight on. */
+export const GRID = 20;
 
 /** Build region, relative to the level's gorge edges. */
 export const BUILD = { padX: 120, topY: 320, bottomY: 660 };

@@ -19,7 +19,7 @@ code only drives that engine: it never edits the engine's source.
 |---|---|
 | field | 1280 x 720; ground top `y = 580`; gorge centre `x = 640` |
 | levels | L1 gorge 240 wide (left 520, right 760), budget 120; L2 gorge 320 (left 480, right 800), budget 150; L3 gorge 480 (left 400, right 880), budget 180 |
-| grid | snap points every 40 px; build region `x` from left edge - 120 to right edge + 120, `y` from 320 to 660 |
+| grid | snap points every 20 px; build region `x` from left edge - 120 to right edge + 120, `y` from 320 to 660 |
 | beam length | min 40, max 200 (wood and steel), max 280 (cable) |
 | beam thickness | wood 10, steel 8, cable 3 |
 | beam density | wood 0.001, steel 0.002, cable 0.0002 |

@@ -15,13 +15,28 @@ const M = window.Matter;
 
 const canvas = document.getElementById('game');
 const renderer = createRenderer(canvas);
+const touchbar = document.getElementById('touchbar');
+const touchStatus = document.getElementById('touchstatus');
+
+// Touch devices get the large native toolbar at the bottom of the screen;
+// the canvas toolbar still works by tap as well. Detect before the first
+// fit so the canvas is sized into the space above the bar.
+const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches;
+if (isTouchDevice) document.body.classList.add('touch');
 
 function fitCanvas() {
-  const scale = Math.min(window.innerWidth / FIELD.width, window.innerHeight / FIELD.height);
+  const barH = (document.body.classList.contains('touch') && touchbar) ? touchbar.offsetHeight : 0;
+  const availW = window.innerWidth;
+  const availH = Math.max(1, window.innerHeight - barH);
+  const scale = Math.min(availW / FIELD.width, availH / FIELD.height);
+  const w = Math.floor(FIELD.width * scale);
+  const h = Math.floor(FIELD.height * scale);
   canvas.width = FIELD.width;
   canvas.height = FIELD.height;
-  canvas.style.width = `${Math.floor(FIELD.width * scale)}px`;
-  canvas.style.height = `${Math.floor(FIELD.height * scale)}px`;
+  canvas.style.width = `${w}px`;
+  canvas.style.height = `${h}px`;
+  canvas.style.left = `${Math.floor((availW - w) / 2)}px`;
+  canvas.style.top = `${Math.floor((availH - h) / 2)}px`;
 }
 fitCanvas();
 window.addEventListener('resize', fitCanvas);
@@ -247,6 +262,47 @@ const input = createInput(canvas, {
   pointNear: (x, y, r) => bridge.pointNear(x, y, r),
 });
 
+// The touch toolbar drives the same actions as the canvas toolbar and the
+// keyboard, so a phone can play without a mouse or keys.
+if (touchbar) {
+  touchbar.addEventListener('click', (event) => {
+    const btn = event.target.closest('button');
+    if (!btn || btn.disabled) return;
+    unlockAudio();
+    if (btn.dataset.tool) { input.setSelected(btn.dataset.tool); sfx.click(); }
+    else if (btn.dataset.action === 'run') startRun();
+    else if (btn.dataset.action === 'reset') { if (state.mode !== 'build') resetToBuild(); }
+    else if (btn.dataset.level) setLevel(Number(btn.dataset.level));
+  });
+}
+
+// Keep the touch toolbar in step with the game: active tool and level,
+// Run disabled outside build, Reset disabled in build, and a readable
+// budget line (the canvas HUD text is too small on a phone). Runs once a
+// frame but only touches the DOM when something changed.
+let lastTouchSync = '';
+function syncTouchbar() {
+  if (!touchbar) return;
+  const key = `${input.selected}|${state.mode}|${state.level}|${state.budget - state.spent}|${state.mode === 'run' ? state.runTime.toFixed(1) : ''}`;
+  if (key === lastTouchSync) return;
+  lastTouchSync = key;
+  for (const btn of touchbar.querySelectorAll('[data-tool]')) {
+    btn.classList.toggle('active', btn.dataset.tool === input.selected);
+  }
+  for (const btn of touchbar.querySelectorAll('[data-level]')) {
+    btn.classList.toggle('active', Number(btn.dataset.level) === state.level + 1);
+  }
+  const runBtn = touchbar.querySelector('[data-action="run"]');
+  const resetBtn = touchbar.querySelector('[data-action="reset"]');
+  if (runBtn) runBtn.disabled = state.mode !== 'build';
+  if (resetBtn) resetBtn.disabled = state.mode === 'build';
+  if (touchStatus) {
+    touchStatus.textContent = state.mode === 'build'
+      ? `${LEVELS[state.level].name} · Budget $${state.budget - state.spent} / $${state.budget} · ${input.selected}`
+      : state.mode === 'run' ? `Running · ${state.runTime.toFixed(1)}s` : state.mode;
+  }
+}
+
 // The game object the screenshot scenes drive.
 const game = {
   state,
@@ -288,6 +344,7 @@ function frame(time) {
     selected: input.selected, drag: input.drag || state.ghostDrag || null,
     cableFirst: input.cableFirst, mouse: input.mouse,
   });
+  syncTouchbar();
   requestAnimationFrame(frame);
 }
 

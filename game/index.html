@@ -2,17 +2,62 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>SPAN — Bridge Builder</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #20242e; }
-  #game { position: fixed; inset: 0; display: block; touch-action: none; }
+  #game { position: fixed; left: 0; top: 0; display: block; touch-action: none; }
   /* Read aloud, never shown: the status line screen readers announce. */
   #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Touch toolbar: large native buttons for phones. Hidden on desktop; the
+     game adds body.touch when a touch device is detected. The canvas toolbar
+     still works by tap as well, this bar is the roomy alternative. */
+  #touchbar {
+    display: none;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: #20242e;
+    border-top: 2px solid #39404f;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  body.touch #touchbar { display: block; }
+  #touchbar .row { display: flex; gap: 8px; margin-bottom: 8px; }
+  #touchbar .row:last-child { margin-bottom: 0; }
+  #touchbar button {
+    flex: 1; min-height: 52px; border: 0; border-radius: 10px;
+    background: #2e3442; color: #eef1f5; font: 700 16px system-ui, sans-serif;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #touchbar button.active { background: #f2c94c; color: #20242e; }
+  #touchbar button.run { background: #3f7a52; }
+  #touchbar button.reset { background: #7a3f3f; }
+  #touchbar button:disabled { opacity: 0.45; }
+  #touchbar button.level { flex: 0 0 52px; }
+  #touchstatus {
+    color: #9aa1af; font: 600 13px system-ui, sans-serif; text-align: center;
+    padding: 2px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
 </style>
 </head>
 <body>
 <canvas id="game" aria-label="SPAN bridge builder: build a bridge across the gorge, then run the rover over it"></canvas>
+<div id="touchbar" aria-label="Build controls">
+  <div class="row">
+    <button type="button" data-tool="wood">Wood</button>
+    <button type="button" data-tool="steel">Steel</button>
+    <button type="button" data-tool="cable">Cable</button>
+    <button type="button" data-tool="eraser">Eraser</button>
+  </div>
+  <div class="row">
+    <button type="button" class="run" data-action="run">Run</button>
+    <button type="button" class="reset" data-action="reset">Reset</button>
+    <button type="button" class="level" data-level="1">1</button>
+    <button type="button" class="level" data-level="2">2</button>
+    <button type="button" class="level" data-level="3">3</button>
+  </div>
+  <div id="touchstatus">Build a bridge, then Run.</div>
+</div>
 <p id="status" role="status" aria-live="polite"></p>
 <script src="./vendor/matter.min.js"></script>
 <script type="module" src="./src/main.js"></script>
