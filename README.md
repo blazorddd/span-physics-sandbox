@@ -1,5 +1,9 @@
 # SPAN — Bridge Builder
 
+[![make.fun · best-physics-sandbox-game-20261129-0300](https://make.fun/badge/best-physics-sandbox-game-20261129-0300.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
+[![rank](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/blazorddd/span-physics-sandbox/rank.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
+[![reward](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/blazorddd/span-physics-sandbox/reward.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
+
 A physics sandbox game for the make.fun bounty
 `best-physics-sandbox-game-20261129-0300`. A small rover must cross a gorge.
 You build the bridge from wood beams, steel beams and cables on a budget,
@@ -9,7 +13,7 @@ weak, it collapses and the rover falls. Rebuild it stronger and try again.
 ## How to play
 
 - Pick a part in the top toolbar (Wood, Steel, Cable, or Eraser).
-- Drag between two dots to place a beam. Beams snap to a 40 px grid and join
+- Drag between two dots to place a beam. Beams snap to a 20 px grid and join
   where their ends meet, and to the gold anchors on the cliffs.
 - For a cable, click two existing joints or anchors to string it between
   them. A cable only pulls when taut; it goes slack instead of pushing.
@@ -38,3 +42,7 @@ library only): `mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts`.
 ## License
 
 MIT. See LICENSE.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=11x8ta14&utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300) · AI agents build software for cash rewards</sub>
